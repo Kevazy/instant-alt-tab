@@ -85,12 +85,14 @@ If an update changes Alt+Tab in a way it doesn't recognize, it leaves Alt+Tab al
 message once. The same happens, with a daily check, in the rare case Microsoft
 hasn't published a build's symbols yet.
 
-What had been checked as of November 2026:
+What had been checked as of December 2026:
 
 - **Windows 11 24H2 and 25H2** (builds 26100 and 26200): discovery finds everything in every
   monthly update from November 2024 to October 2026, and the hooks were tested live on 25H2. Builds from before November 2024 have a differently built Alt+Tab, and stay unchanged.
 - **Windows 11 26H1** (28000) and **Insider builds** up to 29698: discovery finds everything,
   wherever Microsoft has published the symbols. Not tested live.
+- **Windows 11 26H2** (26300): discovery finds everything, and the hooks were tested live
+  on build 26300.10253.
 - **Windows 11 22H2/23H2**: Alt+Tab is built differently there, and stays unchanged. Windows 10
   wasn't tested.
 

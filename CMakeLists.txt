@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(instant-alt-tab VERSION 1.0.0 LANGUAGES C CXX)
+project(instant-alt-tab VERSION 1.0.1 LANGUAGES C CXX)
 
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Instant Alt+Tab is Windows-only and builds with MSVC for x64.")
