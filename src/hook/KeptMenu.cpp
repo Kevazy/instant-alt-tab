@@ -32,7 +32,7 @@ namespace {
 using CreateControlFn = IUnknown*(*)(void* host);
 using ShowFn = HRESULT(*)(void* host, void* display, int flags, void* view);
 using HostFn = void(*)(void* host);
-using SetHostContentFn = void(*)(IUnknown** window, IUnknown** content);
+using SetHostContentFn = HRESULT(__stdcall*)(IUnknown* window, IUnknown* content);
 using RegisterRootFn = IUnknown*(*)(IUnknown* registrar, IUnknown* root);
 using CloseListFn = void(*)(void* list);
 using GetItemForViewFn = void*(*)(void* source, void* view, void*, void*);
@@ -97,12 +97,7 @@ void DropKeptMenu() {
         if (HWND worker = g_worker) PostMessageW(worker, WM_APP, 0, 0);
     }
     if (kept.hidden && HostWindowShows(kept.hostWindow.get(), kept.control.get())) {
-        IUnknown* window = kept.hostWindow.get();
-        IUnknown* empty = nullptr;
-        try {
-            g_originalSetHostContent(&window, &empty);
-        } catch (...) {
-        }
+        g_originalSetHostContent(kept.hostWindow.get(), nullptr);
         if (HostWindowShows(kept.hostWindow.get(), kept.control.get())) Log(L"detaching the hidden menu failed");
     }
     g_kept.reset();
@@ -314,33 +309,35 @@ void DismissHook(void* host) {
     }
 }
 
-void SetHostContentHook(IUnknown** window, IUnknown** content) {
+HRESULT __stdcall SetHostContentHook(IUnknown* window, IUnknown* content) {
     HookScope scope;
+    if (!g_enabled || GetCurrentThreadId() != g_uiThread) return g_originalSetHostContent(window, content);
+
     // A newly built menu must go into the host window member discovery found.
     Opening* opening = g_opening;
-    if (g_enabled && opening && opening->built && *content && GetCurrentThreadId() == g_uiThread &&
-        window != &MemberAt(opening->host, g_twinuiInternals.hostWindow) &&
-        SameObject(*content, opening->built.get())) {
+    if (opening && opening->built && content && window != ReadPointer(opening->host, g_twinuiInternals.hostWindow) &&
+        SameObject(content, opening->built.get())) {
         TurnOff(L"the host doesn't hold its window where discovery found it");
     }
-    if (g_enabled && g_kept && GetCurrentThreadId() == g_uiThread) {
+    if (g_kept) {
         MenuState& kept = *g_kept;
         // Dismissal clears the content: keep the menu attached, hidden.
         void* host = g_dismissingHost;
-        if (host && window == &MemberAt(host, g_twinuiInternals.hostWindow) && !*content &&
+        if (host && !content && window == ReadPointer(host, g_twinuiInternals.hostWindow) &&
             SameObject(ComMember(host, g_twinuiInternals.hostControl), kept.control.get()) &&
-            HostWindowShows(*window, kept.control.get())) {
-            kept.hostWindow.copy_from(*window);
+            HostWindowShows(window, kept.control.get())) {
+            kept.hostWindow.copy_from(window);
             kept.hidden = true;
-            return;
+            return S_OK;
         }
         // A reused opening sets the same control again: nothing to do.
-        if (g_opening && g_opening->reused && window == &MemberAt(g_opening->host, g_twinuiInternals.hostWindow) &&
-            *content && SameObject(*content, kept.control.get()) && HostWindowShows(*window, kept.control.get())) {
-            return;
+        if (opening && opening->reused && content &&
+            window == ReadPointer(opening->host, g_twinuiInternals.hostWindow) &&
+            SameObject(content, kept.control.get()) && HostWindowShows(window, kept.control.get())) {
+            return S_OK;
         }
     }
-    g_originalSetHostContent(window, content);
+    return g_originalSetHostContent(window, content);
 }
 
 void DisplayHook(void* host) {
@@ -439,7 +436,7 @@ bool InstallHooks(const ModuleImage& twinui, const ModuleImage& switcher, const 
         CreateHook(twinui, g_twinuiInternals.createControl, &CreateControlHook, &g_originalCreateControl) &&
         CreateHook(twinui, g_twinuiInternals.dismiss, &DismissHook, &g_originalDismiss) &&
         CreateHook(twinui, g_twinuiInternals.display, &DisplayHook, &g_originalDisplay) &&
-        CreateHook(twinui, g_twinuiInternals.setHostContent, &SetHostContentHook, &g_originalSetHostContent) &&
+        CreateHook(twinui, g_twinuiInternals.hostContentSetter, &SetHostContentHook, &g_originalSetHostContent) &&
         CreateHook(twinui, g_twinuiInternals.registerRoot, &RegisterRootHook, &g_originalRegisterRoot) &&
         CreateHook(twinui, g_twinuiInternals.getItemForView, &GetItemForViewHook, &g_originalGetItemForView) &&
         CreateHook(switcher, found.switcher.closeList, &CloseListHook, &g_originalCloseList) &&

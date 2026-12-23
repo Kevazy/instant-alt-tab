@@ -44,15 +44,15 @@ struct FunctionLocation {
 // twinui.pcshell.dll hosts the Alt+Tab view.
 struct TwinuiInternals {
     ImageIdentity module;
-    FunctionLocation createControl;     // XamlAltTabViewHost::CreateAltTabControl(host) -> control
-    FunctionLocation show;              // XamlAltTabViewHost::Show(host, display, flags, view)
-    FunctionLocation dismiss;           // XamlAltTabViewHost::v_DismissView(host)
-    FunctionLocation display;           // XamlAltTabViewHost::DisplayAltTab(host)
-    FunctionLocation setHostContent;    // sets the host window's XAML content: (window**, content**)
-    FunctionLocation registerRoot;      // RegisterXamlRoot(registrar, root), folded with unrelated functions
-    FunctionLocation getItemForView;    // CachedDataSource::GetItemForView: Show calls it after storing the control
-    uint32_t registerRootReturnInShow;  // return address of Show's call to it: the only call that registers a root
-    uint32_t hostContentGetter, hostContentSetter;          // the host window's own get/put XamlContent
+    FunctionLocation createControl;      // XamlAltTabViewHost::CreateAltTabControl(host) -> control
+    FunctionLocation show;               // XamlAltTabViewHost::Show(host, display, flags, view)
+    FunctionLocation dismiss;            // XamlAltTabViewHost::v_DismissView(host)
+    FunctionLocation display;            // XamlAltTabViewHost::DisplayAltTab(host)
+    FunctionLocation hostContentSetter;  // the host window's put_XamlContent(window, content)
+    FunctionLocation registerRoot;       // RegisterXamlRoot(registrar, root), folded with unrelated functions
+    FunctionLocation getItemForView;     // CachedDataSource::GetItemForView: Show calls it after storing the control
+    uint32_t registerRootReturnInShow;   // return address of Show's call to it: the only call that registers a root
+    uint32_t hostContentGetter;          // the host window's get_XamlContent
     uint32_t hostContentGetterSlot, hostContentSetterSlot;  // and their vtable slots
     uint32_t hostDataSource, hostControl, hostWindow;       // XamlAltTabViewHost members
     uint32_t navigateToItemSlot, navigateSlot;              // the AltTab control's NavigateToItem and Navigate
@@ -87,7 +87,7 @@ struct DataModelInternals {
 // Identify the struct below. The version is its layout's, not the program's:
 // raise it whenever a field is added, removed or moved.
 inline constexpr uint32_t kInternalsMagic = 0x42415441;  // "ATAB"
-inline constexpr uint32_t kInternalsVersion = 4;
+inline constexpr uint32_t kInternalsVersion = 5;
 
 // Everything above, passed to the hook DLL's Start as its parameter. The agent
 // copies it into Explorer's memory byte for byte, so its layout is the contract

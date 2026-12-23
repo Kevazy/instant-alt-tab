@@ -6,10 +6,6 @@
 
 using winrt::com_ptr;
 
-IUnknown*& MemberAt(void* object, size_t offset) {
-    return *reinterpret_cast<IUnknown**>(static_cast<BYTE*>(object) + offset);
-}
-
 void* VtableSlot(IUnknown* object, size_t slot) { return (*reinterpret_cast<void***>(object))[slot]; }
 
 bool SameObject(IUnknown* a, IUnknown* b) {

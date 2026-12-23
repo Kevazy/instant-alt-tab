@@ -8,8 +8,6 @@
 
 #include <cstddef>
 
-// The pointer member at `offset`, as a reference that can be compared or written.
-IUnknown*& MemberAt(void* object, size_t offset);
 // Entry `slot` of the object's vtable.
 void* VtableSlot(IUnknown* object, size_t slot);
 // Whether two interface pointers belong to the same object (COM identity).

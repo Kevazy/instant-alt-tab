@@ -96,7 +96,7 @@ bool HostWindowShows(IUnknown* window, IUnknown* control) {
     auto getter = VtableSlot(window, g_twinuiInternals.hostContentGetterSlot);
     auto setter = VtableSlot(window, g_twinuiInternals.hostContentSetterSlot);
     if (getter != g_twinuiImage.base + g_twinuiInternals.hostContentGetter ||
-        setter != g_twinuiImage.base + g_twinuiInternals.hostContentSetter) {
+        setter != g_twinuiImage.base + g_twinuiInternals.hostContentSetter.rva) {
         if (!g_failed) TurnOff(L"the host window's content accessors aren't where discovery found them");
         return false;
     }

@@ -64,7 +64,6 @@ int wmain(int argc, wchar_t** argv) {
     Print(L"show", t.show);
     Print(L"dismiss", t.dismiss);
     Print(L"display", t.display);
-    Print(L"setHostContent", t.setHostContent);
     Print(L"registerRoot", t.registerRoot);
     Print(L"getItemForView", t.getItemForView);
     Print(L"registerRootReturnInShow", t.registerRootReturnInShow);

@@ -120,14 +120,15 @@ void FindTwinuiInternals(const PeFile& file, const std::wstring& cacheDirectory,
     for (uint32_t accessor : names.All(kContentProperty)) {
         if (!FirstArguments(show, accessor).empty()) setters.insert(accessor);
     }
-    twinui.setHostContent = FunctionAt(file, ExactlyOne(L"XamlContent setter called by Show", setters), L"setter");
-    twinui.hostWindow = MemberOffset(L"host window member", FirstArguments(show, twinui.setHostContent.rva), 0);
+    uint32_t wrapper = ExactlyOne(L"XamlContent setter called by Show", setters);
+    twinui.hostWindow = MemberOffset(L"host window member", FirstArguments(show, wrapper), 0);
     // The setter's `this` points to the window's interface pointer, hence two loads to its vtable.
-    twinui.hostContentSetterSlot = SlotCalledBy(file, twinui.setHostContent.rva, 2, L"XamlContent setter slot");
+    twinui.hostContentSetterSlot = SlotCalledBy(file, wrapper, 2, L"XamlContent setter slot");
     // A WinRT property's getter always directly precedes its setter in the vtable.
     twinui.hostContentGetterSlot = twinui.hostContentSetterSlot - 1;
     twinui.hostContentGetter = FunctionAt(file, names.One(kContentGetter), L"get_XamlContent").rva;
-    twinui.hostContentSetter = FunctionAt(file, names.One(kContentSetter), L"put_XamlContent").rva;
+    // Dismiss can inline the wrapper that Show calls. Both still call the window's own setter.
+    twinui.hostContentSetter = FunctionAt(file, names.One(kContentSetter), L"put_XamlContent");
 
     // The control member is what Show calls NavigateToItem and Navigate on;
     // those wrappers take the interface pointer itself, one load from the vtable.

@@ -360,8 +360,7 @@ bool WaitUntilReady(const std::wstring& directory, bool openAltTab) {
                 if (kept) {
                     Print(L"<b><good>Alt+Tab opens instantly now. Give it a try.</>");
                 } else {
-                    Print(L"<b>The first Alt+Tab opens at normal speed while it builds the menu, and every one after");
-                    Print(L"that opens instantly.</>");
+                    Print(L"The menu isn't ready. Try Alt+Tab, then check status again.");
                 }
                 return true;
             }

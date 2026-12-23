@@ -46,16 +46,21 @@ void PrintUsage() {
 bool PrintStatus(bool forPrompt = false) {
     ExplorerProcess explorer = ExplorerProcess::Find();
     bool hooked = explorer.IsValid() && explorer.IsHooked();
-    bool instant = hooked && explorer.IsActive();
+    bool active = hooked && explorer.IsActive();
+    auto kept = active ? FirstAltTab::IsKept(explorer.Pid()) : std::nullopt;
     const wchar_t* altTab = !hooked   ? L"normal speed"
-                            : instant ? L"instant"
-                                      : L"normal speed (the hooks turned themselves off; see hook.log)";
+                            : !active ? L"normal speed (the hooks turned themselves off; see hook.log)"
+                            : !kept   ? L"menu readiness unknown"
+                            : *kept   ? L"instant"
+                                      : L"menu not ready for reuse";
     bool installed = Installer::IsInstalled();
     Print(L"<dim>Installed:</>          %s", installed ? Installer::InstallDirectory().c_str() : L"no");
     Print(L"<dim>Starts at sign-in:</>  %s", Installer::StartsAtSignIn() ? L"yes" : L"no");
     Print(AgentClient::IsRunning() ? L"<dim>Agent:</>              <good>running</>"
                                    : L"<dim>Agent:</>              <warn>not running</>");
-    Print(instant ? L"<dim>Alt+Tab:</>            <good>%s</>" : L"<dim>Alt+Tab:</>            <warn>%s</>", altTab);
+    Print(
+        kept.value_or(false) ? L"<dim>Alt+Tab:</>            <good>%s</>" : L"<dim>Alt+Tab:</>            <warn>%s</>",
+        altTab);
     if (installed && Installer::DisabledByCrashGuard()) {
         Print(forPrompt ? L"<warn>Turned off after Explorer crashed twice within an hour.</>"
                         : L"<warn>Turned off after Explorer crashed twice within an hour;</> install again to turn "
@@ -81,11 +86,13 @@ bool Start() {
     if (AgentClient::IsRunning()) {
         ExplorerProcess explorer = ExplorerProcess::Find();
         if (explorer.IsValid() && explorer.IsActive()) {
-            if (FirstAltTab::IsKept(explorer.Pid()).value_or(true)) {  // older hooks don't say
+            auto kept = FirstAltTab::IsKept(explorer.Pid());
+            if (!kept) {
+                Print(L"<good>Already running.</> This version can't report whether the menu is ready.");
+            } else if (*kept) {
                 Print(L"<good>Already running;</> Alt+Tab opens instantly.");
             } else {
-                Print(L"<good>Already running.</> The next Alt+Tab opens at normal speed while it builds the menu,");
-                Print(L"and every one after that opens instantly.");
+                Print(L"<good>Already running.</> The menu isn't ready. Try Alt+Tab, then check status again.");
             }
             return true;
         }
